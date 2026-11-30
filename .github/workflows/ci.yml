@@ -1,20 +1,81 @@
-name: CI
+name: LMS checks
 
 on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  validate:
+  checks:
     runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+    timeout-minutes: 10
 
-      - name: Validate Docker Compose
-        run: docker compose -f infra/docker-compose.yml config --quiet
+    env:
+      PORT: "4000"
+      JWT_SECRET: ci-only-test-secret-not-for-production
+      DATABASE_URL: postgres://ci:ci@127.0.0.1:5432/lms_ci
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend dependencies
+        run: npm ci
+        working-directory: backend
+
+      - name: Check backend syntax
+        run: find src -name '*.js' -exec node --check {} +
+        working-directory: backend
+
+      - name: Run API authentication checks
+        working-directory: backend
+        shell: bash
+        run: |
+          node src/server.js > /tmp/lms-api.log 2>&1 &
+          api_pid=$!
+          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+
+          ready=false
+          for attempt in {1..30}; do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              cat /tmp/lms-api.log
+              exit 1
+            fi
+            status=$(curl -s -o /dev/null -w '%{http_code}' \
+              http://127.0.0.1:4000/api/auth/me || true)
+            if [ "$status" = "401" ]; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$ready" != "true" ]; then
+            cat /tmp/lms-api.log
+            exit 1
+          fi
+
+          npm test
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Lint frontend
+        run: npm run lint
+        working-directory: frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
