@@ -862,8 +862,35 @@ require("./courseDiscussions")(app, pool, requireAuth);
 require("./discussionWriting")(app, pool, requireAuth);
 require("./announcements")(app, pool, requireAuth, requireRole);
 require("./notifications")(app, pool, requireAuth);
-const server = app.listen(port, "127.0.0.1", () => {
-  console.log("LMS API running at http://127.0.0.1:" + port);
+if (process.env.SERVE_FRONTEND === "true") {
+  const frontendPath = require("node:path").resolve(
+    __dirname,
+    "../../frontend/dist"
+  );
+
+  const indexPath = require("node:path").join(frontendPath, "index.html");
+
+  if (!require("node:fs").existsSync(indexPath)) {
+    throw new Error("Frontend build missing. Build frontend first.");
+  }
+
+  app.use("/api", (req, res) => {
+    res.status(404).json({ message: "API endpoint not found." });
+  });
+
+  app.use(express.static(frontendPath));
+
+  app.use((req, res, next) => {
+    if (req.method !== "GET" || !req.accepts("html")) {
+      return next();
+    }
+    res.sendFile(indexPath);
+  });
+}
+const host = process.env.HOST || "127.0.0.1";
+
+const server = app.listen(port, host, () => {
+  console.log("LMS API running at http://" + host + ":" + port);
 });
 
 server.on("error", (error) => {
