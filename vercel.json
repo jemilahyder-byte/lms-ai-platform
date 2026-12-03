@@ -4,7 +4,12 @@
     "backend": {
       "root": "backend",
       "framework": "express",
-      "entrypoint": "src/server.js"
+      "entrypoint": "src/server.js",
+      "functions": {
+        "src/server.js": {
+          "includeFiles": "node_modules/pdfkit/**"
+        }
+      }
     },
     "frontend": {
       "root": "frontend",
