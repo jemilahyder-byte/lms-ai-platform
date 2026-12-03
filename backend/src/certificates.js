@@ -1,4 +1,7 @@
 const PDFDocument = require("pdfkit");
+require("pdfkit/standard-fonts/Helvetica");
+require("pdfkit/standard-fonts/HelveticaBold");
+
 
 module.exports = function registerCertificates(
   app,
