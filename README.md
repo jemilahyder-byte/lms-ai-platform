@@ -312,3 +312,13 @@ the fresh local database remain pending.
 - AI responses may be incorrect; users should review cited material.
 - AI availability depends on API credentials, quotas and provider availability.
 - The current sample video is intended for playback testing only.
+## Screenshots
+
+### AI course tutor
+![AI tutor](docs/screenshots/ai-tutor.png)
+
+### Course certificate
+![Certificate](docs/screenshots/certificate.png)
+
+### Instructor dashboard
+![Instructor dashboard](docs/screenshots/instructor-dashboard.png)
