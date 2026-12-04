@@ -79,7 +79,14 @@ module.exports = function (
           })),
         });
       } catch (error) {
-        console.error("AI tutor request failed:", error.name);
+       console.error(
+  "AI tutor request failed:",
+  String(error.message || error.name)
+    .split(process.env.GEMINI_API_KEY?.trim() || "[NO_KEY]")
+    .join("[REDACTED]")
+    .replace(/AIza[A-Za-z0-9_-]+/g, "[REDACTED]")
+    .slice(0, 1000)
+); 
 
         return res.status(503).json({
           message:
